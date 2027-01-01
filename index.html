@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Virador de Soldadura · Calderería Pesada (WebXR)</title>
+  <meta name="description" content="Simulador inmersivo WebXR de virador de soldadura SAW 1G para Meta Quest 3 · CIFP Cerdeño · Proyecto Torre Eólica TE-01." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Contenedor principal del lienzo 3D -->
+  <div id="canvas-container"></div>
+
+  <!-- Pantalla de entrada ultraligera -->
+  <div id="entry-overlay" class="entry-overlay">
+    <div class="glass-panel entry-card">
+      <div class="entry-badge">
+        <span>CIFP Cerdeño · Calderería Pesada · SAW 1G</span>
+      </div>
+      <h1 class="entry-title">Virador de Soldadura 3D</h1>
+      <p class="entry-desc">
+        Nave industrial a escala real, trazabilidad Proyecto TE-01 (V1–V6), acceso al interior, maqueta con plano y bisel en doble U.
+      </p>
+
+      <div class="entry-actions">
+        <button id="btn-enter-vr" class="hud-btn btn-primary-vr" type="button">
+          <span>🥽 Entrar en VR (Meta Quest 3)</span>
+        </button>
+        <button id="btn-enter-ar" class="hud-btn btn-ar-mr" type="button">
+          <span>🪟 Realidad Mixta · Maqueta en tu aula</span>
+        </button>
+        <button id="btn-enter-3d" class="hud-btn btn-secondary-3d" type="button">
+          Ver en 3D (Pantalla)
+        </button>
+      </div>
+      <p id="vr-status-msg" class="vr-status-msg">
+        Comprobando compatibilidad WebXR...
+      </p>
+    </div>
+  </div>
+
+  <!-- HUD superior compacto (modo pantalla) -->
+  <div id="hud-top" class="hud-top hidden">
+    <div class="glass-panel hud-brand">
+      <span id="status-dot" class="status-dot running"></span>
+      <span class="hud-title">Virador SAW · PA / 1G</span>
+      <span class="hud-hint">
+        Señala los marcadores · Arrastra para orbitar · WASD para caminar
+      </span>
+    </div>
+
+    <div class="hud-top-actions">
+      <button id="hud-robot-tour" class="hud-btn glass-panel hud-pill hud-pill-sky" type="button" title="Iniciar o avanzar el recorrido del Robot Guía">
+        🤖 Robot Guía
+      </button>
+      <button id="hud-robot-static" class="hud-btn glass-panel hud-pill" type="button" title="Dejar el robot estático o en movimiento">
+        📍 Móvil
+      </button>
+      <button id="hud-robot-mute" class="hud-btn glass-panel hud-pill" type="button" title="Activar o silenciar la voz del robot">
+        🗣️ Voz
+      </button>
+      <button id="hud-robot-hide" class="hud-btn glass-panel hud-pill" type="button" title="Mostrar u ocultar el robot guía">
+        👁️ Visible
+      </button>
+      <button id="hud-guide" class="hud-btn glass-panel hud-pill hud-pill-amber" type="button">
+        Guía: Libre
+      </button>
+      <button id="hud-quiz" class="hud-btn glass-panel hud-pill hud-pill-emerald" type="button">
+        🎯 Reto: OFF
+      </button>
+      <button id="hud-focus" class="hud-btn glass-panel hud-pill" type="button">
+        Enfoque: OFF
+      </button>
+      <button id="hud-vr-shortcut" class="hud-btn hud-pill hud-pill-vr hidden" type="button">
+        🥽 VR
+      </button>
+    </div>
+  </div>
+
+  <!-- Banner de consigna del Mini-reto interactivo -->
+  <div id="quiz-banner" class="floating-banner quiz-banner hidden">
+    <div class="glass-panel quiz-banner-inner">
+      <span id="quiz-prompt-text" class="quiz-banner-text"></span>
+    </div>
+  </div>
+
+  <!-- Alerta PRL automática al abandonar el pasillo de seguridad e invadir zonas de riesgo -->
+  <div id="prl-banner" class="floating-banner prl-banner hidden">
+    <div class="prl-banner-inner">
+      <span id="prl-alert-text" class="prl-banner-text"></span>
+    </div>
+  </div>
+
+  <!-- HUD inferior de controles esenciales (modo pantalla) -->
+  <div id="hud-bottom" class="hud-bottom hidden">
+    <div class="glass-panel hud-dock">
+      <button id="btn-toggle-run" class="hud-btn dock-btn dock-btn-run" type="button">
+        ⏸ Parar
+      </button>
+      <button id="btn-dir" class="hud-btn dock-btn" type="button">
+        ↻ Horario
+      </button>
+      <button id="btn-speed" class="hud-btn dock-btn" type="button">
+        Vel: Normal
+      </button>
+      <button id="btn-sound" class="hud-btn dock-btn dock-btn-muted" type="button">
+        🔇 Audio
+      </button>
+      <button id="btn-inside" class="hud-btn dock-btn dock-btn-amber" type="button">
+        🚶 Interior
+      </button>
+      <button id="btn-storage" class="hud-btn dock-btn dock-btn-sky" type="button">
+        🏭 Acopio V3–V6
+      </button>
+      <button id="btn-model" class="hud-btn dock-btn dock-btn-emerald" type="button">
+        🌬️ Maqueta TE-01
+      </button>
+      <button id="btn-reset" class="hud-btn dock-btn" type="button">
+        ⟲ Centrar
+      </button>
+    </div>
+  </div>
+
+  <!-- Aviso flotante (toast) -->
+  <div id="toast-box" class="toast-box">
+    <div id="toast-text" class="glass-panel toast-text"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
