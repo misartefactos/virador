@@ -30,41 +30,139 @@ export function createIndustrialFloorTexture() {
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#9aa4b2';
+  // Base hormigón industrial envejecido de taller de calderería pesada
+  ctx.fillStyle = '#8b95a2';
   ctx.fillRect(0, 0, 1024, 1024);
 
-  for (let i = 0; i < 6500; i++) {
-    const x = Math.random() * 1024;
-    const y = Math.random() * 1024;
-    const sz = 1 + Math.random() * 3.5;
-    const shade = 135 + Math.floor(Math.random() * 42);
-    ctx.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 9}, 0.25)`;
-    ctx.fillRect(x, y, sz, sz);
+  // Variación tonal realista por losas (cuadrícula 4x4)
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const delta = ((row * 17 + col * 31) % 18) - 9;
+      const r = 136 + delta;
+      const g = 144 + delta;
+      const b = 154 + delta;
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(col * 256 + 2, row * 256 + 2, 252, 252);
+    }
   }
 
-  for (let i = 0; i < 18; i++) {
-    ctx.fillStyle = 'rgba(71, 85, 105, 0.06)';
+  // Manchas suaves de uso intensivo, humedad y aceite técnico
+  for (let i = 0; i < 36; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 1024;
+    const rx = 35 + Math.random() * 130;
+    const ry = 18 + Math.random() * 65;
+    const isDark = Math.random() > 0.38;
+    ctx.fillStyle = isDark ? 'rgba(45, 55, 72, 0.085)' : 'rgba(203, 213, 225, 0.08)';
     ctx.beginPath();
-    ctx.ellipse(
-      Math.random() * 1024,
-      Math.random() * 1024,
-      60 + Math.random() * 140,
-      20 + Math.random() * 55,
-      Math.random() * Math.PI,
-      0,
-      Math.PI * 2
-    );
+    ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
-  ctx.lineWidth = 3;
+  // Huellas tenues de rodadura de carretilla / traspaleta
+  ctx.strokeStyle = 'rgba(30, 41, 59, 0.09)';
+  ctx.lineWidth = 14;
+  for (let t = 0; t < 4; t++) {
+    const startX = (t * 270 + 80) % 1024;
+    ctx.beginPath();
+    ctx.moveTo(startX, 0);
+    ctx.bezierCurveTo(startX + 45, 320, startX - 55, 680, startX + 20, 1024);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(startX + 42, 0);
+    ctx.bezierCurveTo(startX + 87, 320, startX - 13, 680, startX + 62, 1024);
+    ctx.stroke();
+  }
+
+  // Micro-árido y marcas de desgaste mecánico del hormigón fratasado
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 1024;
+    const sz = 1 + Math.random() * 3.2;
+    const shade = 108 + Math.floor(Math.random() * 62);
+    ctx.fillStyle = `rgba(${shade}, ${shade + 3}, ${shade + 7}, 0.28)`;
+    ctx.fillRect(x, y, sz, sz);
+  }
+
+  // Pequeñas marcas sutiles de rozaduras y polvo metálico
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.16)';
+  ctx.lineWidth = 1.4;
+  for (let s = 0; s < 26; s++) {
+    const sx = Math.random() * 1024;
+    const sy = Math.random() * 1024;
+    const ang = Math.random() * Math.PI * 2;
+    const len = 18 + Math.random() * 55;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+
+  // Juntas de dilatación selladas con masilla oscura + bisel claro
   for (let p = 0; p <= 1024; p += 256) {
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.58)';
+    ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 1024); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(1024, p); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(p + 3, 0); ctx.lineTo(p + 3, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p + 3); ctx.lineTo(1024, p + 3); ctx.stroke();
   }
 
   const tex = finalizeColorTexture(canvas, 4);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 8);
+  return tex;
+}
+
+/**
+ * Mapa de rugosidad lineal para el suelo de taller: zonas pulidas por tráfico
+ * reflejan sutilmente las campanas LED y lucernarios, mientras las zonas
+ * polvorientas permanecen mates.
+ */
+export function createIndustrialFloorRoughnessMap() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Base mate-satinada (valor ~0.78)
+  ctx.fillStyle = '#c8c8c8';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Parches más pulidos / ligeramente aceitosos (más oscuros = menos rugosos = más reflejo)
+  for (let i = 0; i < 32; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const rx = 25 + Math.random() * 85;
+    const ry = 18 + Math.random() * 55;
+    const val = Math.random() > 0.4 ? 148 : 220;
+    ctx.fillStyle = `rgba(${val},${val},${val},0.45)`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Micro-grano de rugosidad
+  for (let i = 0; i < 3000; i++) {
+    const v = 165 + Math.floor(Math.random() * 75);
+    ctx.fillStyle = `rgba(${v},${v},${v},0.3)`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+
+  // Juntas de dilatación mates
+  ctx.strokeStyle = '#ececec';
+  ctx.lineWidth = 3;
+  for (let p = 0; p <= 512; p += 128) {
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(6, 8);
@@ -587,88 +685,299 @@ export function createBlueprintTexture() {
   return finalizeColorTexture(canvas, 4);
 }
 
-export function createSawPowerDisplayTexture() {
+export function createDynamicSawPowerDisplay() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
+  const tex = finalizeColorTexture(canvas, 4);
 
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, 512, 256);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(8, 8, 496, 240);
+  function redraw(running, speedMode) {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = running ? '#38bdf8' : '#f59e0b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 240);
 
-  ctx.fillStyle = '#facc15';
-  ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('FUENTE SAW 1000 A · DC+', 256, 48);
+    ctx.fillStyle = running ? '#facc15' : '#fbbf24';
+    ctx.font = `800 24px ${FONT_STACK}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(running ? 'FUENTE SAW 1000 A · DC+ · ACTIVA' : 'FUENTE SAW 1000 A · STANDBY', 256, 44);
 
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = `900 58px ${FONT_STACK}`;
-  ctx.fillText('650 A  ·  31 V', 256, 132);
+    if (!running) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `900 54px ${FONT_STACK}`;
+      ctx.fillText('0 A  ·  0 V', 256, 122);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `700 22px ${FONT_STACK}`;
+      ctx.fillText('Virador detenido · HI = 0,00 kJ/mm', 256, 198);
+    } else if (speedMode === 'slow') {
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = `900 52px ${FONT_STACK}`;
+      ctx.fillText('520 A  ·  29 V', 256, 118);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `700 21px ${FONT_STACK}`;
+      ctx.fillText('Hilo Ø 4,0 mm · Vel. 35 cm/min', 256, 174);
+      ctx.fillStyle = '#34d399';
+      ctx.font = `800 22px ${FONT_STACK}`;
+      ctx.fillText('Aporte térmico HI = 2,58 kJ/mm (EN 1011)', 256, 214);
+    } else {
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = `900 52px ${FONT_STACK}`;
+      ctx.fillText('650 A  ·  31 V', 256, 118);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `700 21px ${FONT_STACK}`;
+      ctx.fillText('Hilo Ø 4,0 mm · Vel. 55 cm/min', 256, 174);
+      ctx.fillStyle = '#34d399';
+      ctx.font = `800 22px ${FONT_STACK}`;
+      ctx.fillText('Aporte térmico HI = 2,20 kJ/mm (EN 1011)', 256, 214);
+    }
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `700 24px ${FONT_STACK}`;
-  ctx.fillText('Hilo Ø 4,0 mm · Vel. 55 cm/min', 256, 206);
+    tex.needsUpdate = true;
+  }
 
-  return finalizeColorTexture(canvas, 4);
+  redraw(true, 'normal');
+  return { texture: tex, redraw };
 }
 
-export function createUtScreenTexture() {
+export function createDynamicUtScreen() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 320;
   const ctx = canvas.getContext('2d');
+  const tex = finalizeColorTexture(canvas, 4);
 
+  function redraw(showDefect) {
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, 512, 320);
+    ctx.strokeStyle = showDefect ? '#ef4444' : '#22c55e';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 304);
+
+    ctx.fillStyle = showDefect ? '#f87171' : '#22c55e';
+    ctx.font = `900 23px ${FONT_STACK}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(showDefect ? 'END · UT A-SCAN · ⚠ ALARMA DAC' : 'END · ULTRASONIDOS (UT) · A-SCAN', 26, 42);
+
+    ctx.strokeStyle = showDefect ? 'rgba(239, 68, 68, 0.22)' : 'rgba(34, 197, 94, 0.22)';
+    ctx.lineWidth = 1.5;
+    for (let x = 28; x <= 484; x += 38) {
+      ctx.beginPath(); ctx.moveTo(x, 66); ctx.lineTo(x, 244); ctx.stroke();
+    }
+    for (let y = 66; y <= 244; y += 36) {
+      ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(484, y); ctx.stroke();
+    }
+
+    // Curva DAC
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(28, 120);
+    ctx.quadraticCurveTo(240, 144, 484, 190);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Señal A-Scan
+    ctx.strokeStyle = showDefect ? '#f87171' : '#4ade80';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(28, 238);
+    ctx.lineTo(66, 238);
+    ctx.lineTo(78, 86);   // Impulso inicial
+    ctx.lineTo(92, 238);
+    ctx.lineTo(248, 238);
+    if (showDefect) {
+      ctx.lineTo(262, 82);  // Pico alto de falta de fusión superando curva DAC!
+      ctx.lineTo(278, 238);
+    } else {
+      ctx.lineTo(264, 184); // Pequeño eco de raíz aceptable bajo DAC
+      ctx.lineTo(276, 238);
+    }
+    ctx.lineTo(418, 238);
+    ctx.lineTo(430, 114); // Eco de fondo
+    ctx.lineTo(444, 238);
+    ctx.lineTo(484, 238);
+    ctx.stroke();
+
+    ctx.fillStyle = showDefect ? '#fecaca' : '#e2e8f0';
+    ctx.font = `700 19px ${FONT_STACK}`;
+    ctx.fillText(
+      showDefect ? 'FALTA DE FUSIÓN (> DAC) · REPARAR · (Clic alternar)' : '100 % UT / RT · TE-01 · CONFORME · (Clic ver defecto)',
+      24,
+      284
+    );
+
+    tex.needsUpdate = true;
+  }
+
+  redraw(false);
+  return { texture: tex, redraw };
+}
+
+export function createBevelComparisonPlaqueTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0f172a';
+  drawRoundRect(ctx, 6, 6, 756, 372, 20);
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15';
+  drawRoundRect(ctx, 20, 20, 728, 52, 12);
+  ctx.fill();
   ctx.fillStyle = '#020617';
-  ctx.fillRect(0, 0, 512, 320);
-  ctx.strokeStyle = '#22c55e';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(8, 8, 496, 304);
+  ctx.font = `900 26px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BISEL EN DOBLE U (TULIPA) · GRAN ESPESOR e = 90 mm', 384, 47);
 
-  ctx.fillStyle = '#22c55e';
-  ctx.font = `900 24px ${FONT_STACK}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('END · ULTRASONIDOS (UT) · A-SCAN', 28, 44);
+  // Esquema izquierdo: Doble U (compacta)
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(26, 88, 344, 212);
+  ctx.fillStyle = '#34d399';
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText('DOBLE U (TULIPA) · ÓPTIMO', 198, 114);
 
-  ctx.strokeStyle = 'rgba(34, 197, 94, 0.22)';
-  ctx.lineWidth = 1.5;
-  for (let x = 28; x <= 484; x += 38) {
-    ctx.beginPath(); ctx.moveTo(x, 68); ctx.lineTo(x, 248); ctx.stroke();
-  }
-  for (let y = 68; y <= 248; y += 36) {
-    ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(484, y); ctx.stroke();
-  }
-
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([8, 6]);
+  const ux = 198;
+  const uy = 204;
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
   ctx.beginPath();
-  ctx.moveTo(28, 122);
-  ctx.quadraticCurveTo(240, 145, 484, 192);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.strokeStyle = '#4ade80';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(28, 240);
-  ctx.lineTo(66, 240);
-  ctx.lineTo(78, 88);
-  ctx.lineTo(92, 240);
-  ctx.lineTo(252, 240);
-  ctx.lineTo(264, 186);
-  ctx.lineTo(276, 240);
-  ctx.lineTo(418, 240);
-  ctx.lineTo(430, 112);
-  ctx.lineTo(444, 240);
-  ctx.lineTo(484, 240);
+  ctx.moveTo(ux - 38, uy - 62);
+  ctx.quadraticCurveTo(ux - 14, uy - 24, ux - 6, uy - 6);
+  ctx.lineTo(ux - 6, uy + 6);
+  ctx.quadraticCurveTo(ux - 14, uy + 24, ux - 38, uy + 62);
+  ctx.lineTo(ux + 38, uy + 62);
+  ctx.quadraticCurveTo(ux + 14, uy + 24, ux + 6, uy + 6);
+  ctx.lineTo(ux + 6, uy - 6);
+  ctx.quadraticCurveTo(ux + 14, uy - 24, ux + 38, uy - 62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3;
   ctx.stroke();
 
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `700 17px ${FONT_STACK}`;
+  ctx.fillText('Talón 4 mm · R = 6 mm · 10°', 198, 282);
+
+  // Esquema derecho: Doble V (mucho más aporte)
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(398, 88, 344, 212);
+  ctx.fillStyle = '#f87171';
+  ctx.font = `800 20px ${FONT_STACK}`;
+  ctx.fillText('DOBLE V (60°) · EXCESO APORTE', 570, 114);
+
+  const vx = 570;
+  ctx.fillStyle = 'rgba(248, 113, 113, 0.30)';
+  ctx.beginPath();
+  ctx.moveTo(vx - 72, uy - 62);
+  ctx.lineTo(vx - 4, uy);
+  ctx.lineTo(vx - 72, uy + 62);
+  ctx.lineTo(vx + 72, uy + 62);
+  ctx.lineTo(vx + 4, uy);
+  ctx.lineTo(vx + 72, uy - 62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `700 17px ${FONT_STACK}`;
+  ctx.fillText('+65 % volumen de hilo y deformación', 570, 282);
+
+  // Conclusión inferior
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillText('Delante: bisel mecanizado vacío · Detrás: relleno multipasada SAW (~40 % ahorro)', 384, 342);
+
+  return finalizeColorTexture(canvas, 4);
+}
+
+export function createWpsSheetTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 640;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 512, 640);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 488, 616);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(24, 24, 464, 86);
+  ctx.fillStyle = '#facc15';
+  ctx.font = `900 30px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('WPS · TE-01-SAW', 256, 58);
   ctx.fillStyle = '#e2e8f0';
-  ctx.font = `700 20px ${FONT_STACK}`;
-  ctx.fillText('100 % UT / RT · TE-01 · CONFORME', 28, 286);
+  ctx.font = `700 18px ${FONT_STACK}`;
+  ctx.fillText('UNE-EN ISO 15609-1 · CIFP CERDEÑO', 256, 92);
+
+  const rows = [
+    ['Proceso:', '121 (SAW · Arco Sumergido)'],
+    ['Material base:', 'Acero S355J2+N (Grupo 1.2)'],
+    ['Espesor / Ø:', 'e = 60–90 mm · Ø 3.300 mm'],
+    ['Junta / Pos.:', 'Bisel Doble U · PA / 1G'],
+    ['Consumible:', 'Hilo S3Si Ø 4,0 mm + Fundente B'],
+    ['Secado fund.:', '300 °C · 2 h en horno'],
+    ['Parámetros:', '650 A · 31 V · 55 cm/min'],
+    ['Aporte HI:', '2,20 kJ/mm (Max 2,80)'],
+    ['Precalent.:', '≥ 100 °C · Interpasada ≤ 220 °C'],
+    ['Ensayos END:', '100 % VT + 100 % UT / RT']
+  ];
+
+  ctx.textAlign = 'left';
+  rows.forEach((r, idx) => {
+    const y = 148 + idx * 46;
+    ctx.fillStyle = idx % 2 === 0 ? '#e2e8f0' : '#f1f5f9';
+    ctx.fillRect(28, y - 24, 456, 38);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `800 18px ${FONT_STACK}`;
+    ctx.fillText(r[0], 38, y);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = `700 18px ${FONT_STACK}`;
+    ctx.fillText(r[1], 190, y);
+  });
+
+  return finalizeColorTexture(canvas, 4);
+}
+
+export function createDimensionPillTexture(mainText, subText, accentColor = '#38bdf8') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 448;
+  canvas.height = 148;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 448, 148);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  drawRoundRect(ctx, 8, 8, 432, 132, 20);
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = accentColor;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 40px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(mainText, 224, subText ? 54 : 74);
+
+  if (subText) {
+    ctx.fillStyle = accentColor;
+    ctx.font = `800 23px ${FONT_STACK}`;
+    ctx.fillText(subText, 224, 108);
+  }
 
   return finalizeColorTexture(canvas, 4);
 }

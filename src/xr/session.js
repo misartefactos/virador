@@ -13,11 +13,13 @@ export function createXRManager({
   vrPanelButtons,
   wristBtnMesh,
   robotHitMesh,
+  utScreenHit,
   infoHitTargets,
   state,
   onAction,
   onInfoSelect,
   onRobotSelect,
+  onUtToggle,
   onTogglePanel,
   onHoverButton,
   onHoverWrist,
@@ -428,6 +430,16 @@ export function createXRManager({
         }
       }
 
+      // 3b. Pantalla de Ultrasonidos UT interactiva (alternar Conforme / Falta de fusión)
+      if (utScreenHit && !state.arMode && state.vrScaleMode === 'real') {
+        const utHits = raycaster.intersectObject(utScreenHit, false);
+        if (utHits.length > 0) {
+          pulseHaptic(item.inputSource, 0.42, 30);
+          if (onUtToggle) onUtToggle();
+          return;
+        }
+      }
+
       // 4. Marcadores informativos 3D
       const infoHits = raycaster.intersectObjects(infoHitTargets, false);
       if (infoHits.length > 0) {
@@ -609,11 +621,18 @@ export function createXRManager({
         hoveredBtnId = btnHits[0].object.userData.vrBtnId;
       }
 
-      // 3. Comprobar Robot Guía
+      // 3. Comprobar Robot Guía y pantalla UT
       if (robotHitMesh && state.robotVisible && !state.arMode && state.vrScaleMode === 'real') {
         const rHits = raycaster.intersectObject(robotHitMesh, false);
         if (rHits.length > 0 && (!closestHit || rHits[0].distance < closestHit.distance)) {
           closestHit = rHits[0];
+          hitType = 'button';
+        }
+      }
+      if (utScreenHit && !state.arMode && state.vrScaleMode === 'real') {
+        const uHits = raycaster.intersectObject(utScreenHit, false);
+        if (uHits.length > 0 && (!closestHit || uHits[0].distance < closestHit.distance)) {
+          closestHit = uHits[0];
           hitType = 'button';
         }
       }

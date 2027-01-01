@@ -57,6 +57,7 @@ export function createInitialState() {
     robotStatic: false,    // Quedarse estático en su posición actual
     robotMuted: false,     // Silenciar voz manteniendo subtítulos 3D y puntero
     robotStopIndex: 0,     // Estación actual del recorrido (0..7)
+    utDefectMode: false,   // Alternar A-Scan UT: Conforme vs Falta de fusión (> DAC)
     virolaAngle: 0,
     weldProgress: 0.25,
     pinnedInfoId: null,

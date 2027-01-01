@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   HALL,
   SHELL,
+  rollerHalfSpanZ,
   storageZoneCenter,
   platesZoneCenter,
   modelZoneCenter,
@@ -14,7 +15,10 @@ import {
   createVirolaLabelTexture,
   createModelVirolaBadgeTexture,
   createBlueprintTexture,
-  createUtScreenTexture
+  createDynamicUtScreen,
+  createBevelComparisonPlaqueTexture,
+  createWpsSheetTexture,
+  createDimensionPillTexture
 } from '../textures.js';
 import {
   createDoubleUVirolaGeometry,
@@ -180,6 +184,76 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
   // Circuito perimetral completo de pasillo peatonal de seguridad con vértices y cruces limpios
   buildCleanSafetyWalkways();
 
+  // Raíles de acero empotrados en el hormigón bajo las bancadas del virador (ajuste longitudinal)
+  [-rollerHalfSpanZ, rollerHalfSpanZ].forEach((rz) => {
+    const channel = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.018, 0.28), materials.darkSteel);
+    channel.position.set(0, 0.009, rz);
+    channel.receiveShadow = true;
+    hallGroup.add(channel);
+
+    const railHead = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.028, 0.09), materials.machinedBevel);
+    railHead.position.set(0, 0.016, rz);
+    hallGroup.add(railHead);
+  });
+  for (let tx = -4.0; tx <= 4.0; tx += 1.0) {
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.014, rollerHalfSpanZ * 2 + 0.45), materials.darkSteel);
+    tie.position.set(tx, 0.007, 0);
+    hallGroup.add(tie);
+  }
+
+  // Horno/estufa de secado de fundente (300 °C) + palé de sacos SAW junto a la fuente de 1000 A
+  const colZRef = -(SHELL.radius + 2.15);
+  const ovenGroup = new THREE.Group();
+  ovenGroup.position.set(-3.45, 0, colZRef);
+  hallGroup.add(ovenGroup);
+  addContactShadow(ovenGroup, 0, 0, 1.55, 1.35);
+
+  const ovenBody = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.28, 0.82), materials.ovenRed);
+  ovenBody.position.y = 0.64;
+  ovenGroup.add(ovenBody);
+  const ovenDoor = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.78, 0.04), materials.darkSteel);
+  ovenDoor.position.set(0, 0.56, 0.41);
+  ovenGroup.add(ovenDoor);
+  const ovenHandle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.06), materials.machinedBevel);
+  ovenHandle.position.set(0.26, 0.56, 0.45);
+  ovenGroup.add(ovenHandle);
+  const ovenLabel = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.28),
+    new THREE.MeshBasicMaterial({
+      map: createDimensionPillTexture('HORNO 300 °C', 'SECADO FUNDENTE SAW', '#facc15'),
+      transparent: true,
+      toneMapped: false
+    })
+  );
+  ovenLabel.position.set(0, 1.09, 0.42);
+  ovenGroup.add(ovenLabel);
+
+  // Palé de madera con 3 sacos de fundente SAW aglomerado junto al horno
+  const fluxPalletGroup = new THREE.Group();
+  fluxPalletGroup.position.set(-4.55, 0, colZRef + 0.05);
+  hallGroup.add(fluxPalletGroup);
+  addContactShadow(fluxPalletGroup, 0, 0, 1.25, 1.25);
+
+  const palletDeck = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), materials.timber);
+  palletDeck.position.y = 0.06;
+  fluxPalletGroup.add(palletDeck);
+  for (let b = 0; b < 3; b++) {
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.44), materials.fluxBag);
+    bag.position.set((b % 2 === 0 ? -0.06 : 0.06), 0.20 + b * 0.165, (b === 1 ? 0.12 : -0.04));
+    bag.rotation.y = (b - 1) * 0.18;
+    fluxPalletGroup.add(bag);
+  }
+  const fluxBagLabel = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.64, 0.22),
+    new THREE.MeshBasicMaterial({
+      map: createDimensionPillTexture('FUNDENTE SAW', 'EN ISO 14174 · 25 kg', '#38bdf8'),
+      transparent: true,
+      toneMapped: false
+    })
+  );
+  fluxBagLabel.position.set(0, 0.72, 0.26);
+  fluxPalletGroup.add(fluxBagLabel);
+
   // Paredes: zócalo bloque de hormigón visto (4 m) + chapa industrial (8 m)
   const dadoH = 4.0;
   const upperH = HALL.height - dadoH;
@@ -238,6 +312,27 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
     const railBeam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.65, HALL.depth - 1.2), materials.craneYellow);
     railBeam.position.set(rx, 9.35, 0);
     hallGroup.add(railBeam);
+  });
+
+  // Lucernarios altos en fachadas Este y Oeste (luz natural fría en contraste con el arco SAW)
+  [-1, 1].forEach((side) => {
+    const wx = side * (HALL.width / 2 - 0.09);
+    const rotY = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    for (let z = -16; z <= 16; z += 8) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.15), materials.skylightGlow);
+      pane.position.set(wx, 10.65, z);
+      pane.rotation.y = rotY;
+      hallGroup.add(pane);
+
+      const frameTop = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.08, 0.08), materials.steelBeam);
+      frameTop.position.set(wx, 11.24, z);
+      frameTop.rotation.y = rotY;
+      hallGroup.add(frameTop);
+      const frameBot = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.08, 0.08), materials.steelBeam);
+      frameBot.position.set(wx, 10.06, z);
+      frameBot.rotation.y = rotY;
+      hallGroup.add(frameBot);
+    }
   });
 
   // =========================================================================
@@ -479,71 +574,161 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
     vGroup.add(labelMesh);
   });
 
-  // Probeta didáctica de sección de junta en doble U (tulipa) ampliada junto a V3
+  // Probeta didáctica ampliada de junta en DOBLE U (tulipa) e = 90 mm:
+  // Mitad delantera = bisel mecanizado vacío · Mitad trasera = relleno multipasada SAW
   const sampleGroup = new THREE.Group();
-  sampleGroup.position.set(2.25, 0, 5.75);
+  sampleGroup.position.set(2.35, 0, 5.85);
   sampleGroup.rotation.y = 0.55;
   storageGroup.add(sampleGroup);
-  addContactShadow(sampleGroup, 0, 0, 1.35, 1.05);
+  addContactShadow(sampleGroup, 0, 0, 1.85, 1.35);
 
-  const sampleStand = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.92, 0.44), materials.pedestal);
-  sampleStand.position.y = 0.46;
+  const sampleStand = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.90, 0.62), materials.pedestal);
+  sampleStand.position.y = 0.45;
   sampleGroup.add(sampleStand);
 
+  const sampleTopPlate = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.05, 0.68), materials.darkSteel);
+  sampleTopPlate.position.y = 0.92;
+  sampleGroup.add(sampleTopPlate);
+
+  // Dos medias chapas gruesas (escala didáctica macro para e = 90 mm reales)
+  const specH = 0.16; // Altura total 0.32 m representando e = 90 mm a gran detalle
   [-1, 1].forEach((side) => {
     const sh = new THREE.Shape();
     const d = side;
-    sh.moveTo(d * 0.28, -0.11);
-    sh.lineTo(d * 0.085, -0.11);
-    sh.quadraticCurveTo(d * 0.032, -0.055, d * 0.012, -0.014);
-    sh.lineTo(d * 0.012, 0.014);
-    sh.quadraticCurveTo(d * 0.032, 0.055, d * 0.085, 0.11);
-    sh.lineTo(d * 0.28, 0.11);
+    sh.moveTo(d * 0.42, -specH);
+    sh.lineTo(d * 0.115, -specH);
+    sh.quadraticCurveTo(d * 0.044, -specH * 0.48, d * 0.016, -0.018);
+    sh.lineTo(d * 0.016, 0.018);
+    sh.quadraticCurveTo(d * 0.044, specH * 0.48, d * 0.115, specH);
+    sh.lineTo(d * 0.42, specH);
     sh.closePath();
-    const partGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.24, bevelEnabled: false });
-    partGeo.translate(0, 0, -0.12);
+    const partGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.44, bevelEnabled: false });
+    partGeo.translate(0, 0, -0.22);
     const partMesh = new THREE.Mesh(partGeo, materials.machinedBevel);
-    partMesh.position.set(0, 1.07, 0);
+    partMesh.position.set(0, 1.13, 0);
     sampleGroup.add(partMesh);
   });
-  const samplePlaque = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.64, 0.30),
-    new THREE.MeshBasicMaterial({ map: createVirolaLabelTexture('DOBLE U', 'Sección junta tulipa', 'DETALLE BISEL'), transparent: true })
+
+  // Resalte ámbar del talón central de raíz (4 mm) en el borde delantero abierto
+  const rootHighlight = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.22), materials.motorYellow);
+  rootHighlight.position.set(0, 1.13, 0.11);
+  sampleGroup.add(rootHighlight);
+
+  // Relleno multipasada SAW en la mitad trasera (-Z) para ver el "antes y después"
+  const weldFillMat = new THREE.MeshStandardMaterial({
+    color: 0xfde047,
+    emissive: 0xb45309,
+    emissiveIntensity: 0.28,
+    roughness: 0.28,
+    metalness: 0.78
+  });
+  const passDefs = [
+    { y: 1.13, r: 0.024 },   // Pasada de raíz
+    { y: 1.18, r: 0.034 },   // Relleno superior 1
+    { y: 1.23, r: 0.046 },   // Relleno superior 2
+    { y: 1.29, r: 0.060 },   // Peinado superior
+    { y: 1.08, r: 0.034 },   // Relleno inferior 1
+    { y: 1.03, r: 0.046 },   // Relleno inferior 2
+    { y: 0.97, r: 0.058 }    // Peinado inferior
+  ];
+  passDefs.forEach((pd) => {
+    const bead = new THREE.Mesh(new THREE.CylinderGeometry(pd.r, pd.r, 0.22, 14), weldFillMat);
+    bead.rotation.x = Math.PI / 2;
+    bead.position.set(0, pd.y, -0.11);
+    sampleGroup.add(bead);
+  });
+
+  // Cota lateral de espesor e = 90 mm junto a la probeta
+  const specDimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+  const specDimLine = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, specH * 2, 8), specDimMat);
+  specDimLine.position.set(0.49, 1.13, 0.14);
+  sampleGroup.add(specDimLine);
+  [-specH, specH].forEach((dy) => {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.012, 0.012), specDimMat);
+    tk.position.set(0.47, 1.13 + dy, 0.14);
+    sampleGroup.add(tk);
+  });
+  const specDimBadge = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createDimensionPillTexture('e = 90 mm', 'Talón 4 mm · R 6 mm', '#38bdf8'),
+      transparent: true,
+      toneMapped: false
+    })
   );
-  samplePlaque.position.set(0, 0.56, 0.23);
+  specDimBadge.scale.set(0.72, 0.24, 1);
+  specDimBadge.position.set(0.56, 1.44, 0.14);
+  sampleGroup.add(specDimBadge);
+
+  // Placa frontal comparativa: Doble U (Tulipa) vs Doble V (~40 % ahorro aporte)
+  const samplePlaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.12, 0.56),
+    new THREE.MeshBasicMaterial({ map: createBevelComparisonPlaqueTexture(), toneMapped: false })
+  );
+  samplePlaque.position.set(0, 0.48, 0.32);
   sampleGroup.add(samplePlaque);
 
-  // Carro portátil de Control de Calidad END · Ultrasonidos (UT)
+  // Carro portátil de Control de Calidad END · Ultrasonidos (UT) + WPS + EPI
   const utGroup = new THREE.Group();
   utGroup.position.set(1.85, 0, 2.25);
   utGroup.rotation.y = 0.38;
   storageGroup.add(utGroup);
-  addContactShadow(utGroup, 0, 0, 1.45, 1.25);
+  addContactShadow(utGroup, 0, 0, 1.55, 1.35);
 
-  const utCart = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.86, 0.56), materials.pedestal);
+  const utCart = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.86, 0.62), materials.pedestal);
   utCart.position.y = 0.43;
   utGroup.add(utCart);
 
-  const utTop = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.62), materials.darkSteel);
+  const utTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 0.68), materials.darkSteel);
   utTop.position.y = 0.88;
   utGroup.add(utTop);
 
   const utDevice = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.22), materials.motorYellow);
-  utDevice.position.set(0, 1.06, -0.05);
+  utDevice.position.set(-0.14, 1.06, -0.08);
   utDevice.rotation.x = -0.22;
   utGroup.add(utDevice);
 
+  const utDisplay = createDynamicUtScreen();
   const utScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.38, 0.24),
-    new THREE.MeshBasicMaterial({ map: createUtScreenTexture() })
+    new THREE.MeshBasicMaterial({ map: utDisplay.texture, toneMapped: false })
   );
-  utScreen.position.set(0, 1.07, 0.065);
+  utScreen.position.set(-0.14, 1.07, 0.035);
   utScreen.rotation.x = -0.22;
+  utScreen.userData.noMerge = true;
+  utScreen.userData.utToggle = true;
   utGroup.add(utScreen);
 
   const utBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 12), materials.utBottle);
-  utBottle.position.set(0.28, 1.00, 0.12);
+  utBottle.position.set(0.18, 1.00, 0.14);
   utGroup.add(utBottle);
+
+  // Hoja técnica WPS TE-01 sobre el carro UT
+  const wpsSheet = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.28, 0.35),
+    new THREE.MeshBasicMaterial({ map: createWpsSheetTexture(), toneMapped: false })
+  );
+  wpsSheet.rotation.x = -Math.PI / 2;
+  wpsSheet.rotation.z = -0.14;
+  wpsSheet.position.set(0.28, 0.912, -0.08);
+  utGroup.add(wpsSheet);
+
+  // Casco de seguridad amarillo y guantes de soldador apoyados en el carro
+  const helmetDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.115, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    materials.craneYellow
+  );
+  helmetDome.position.set(-0.26, 0.905, 0.18);
+  utGroup.add(helmetDome);
+  const helmetBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.14, 0.015, 16), materials.craneYellow);
+  helmetBrim.position.set(-0.26, 0.915, 0.21);
+  utGroup.add(helmetBrim);
+
+  [-0.04, 0.05].forEach((gx, gi) => {
+    const glove = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.028, 0.18), materials.gloveLeather);
+    glove.position.set(0.32 + gx, 0.92, 0.17);
+    glove.rotation.y = gi === 0 ? 0.22 : -0.15;
+    utGroup.add(glove);
+  });
 
   // --- VIROLA TRONCOCÓNICA (TE-01 · V6) ---
   const coneR1 = SHELL.radius;
@@ -602,12 +787,81 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
     new THREE.PlaneGeometry(1.50, 0.75),
     new THREE.MeshBasicMaterial({
       map: createVirolaLabelTexture('V6 · TC', 'Troncocónica · Ø 3,30→1,96 m', 'PROY. TE-01'),
-      transparent: true
+      transparent: true,
+      toneMapped: false
     })
   );
   coneLabel.position.set(coneLen / 2 + 0.06, coneAxisY, 0);
   coneLabel.rotation.y = Math.PI / 2;
   coneGroup.add(coneLabel);
+
+  // Cotas 3D en AMBAS bocas de la virola troncocónica V6 (Ø mayor, Ø menor y longitud/conicidad)
+  const coneDimCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+  const coneDimAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, toneMapped: false });
+
+  // Boca mayor (+X): Ø 3.300 mm
+  const bigX = coneLen / 2 + 0.16;
+  const bigLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, coneR1 * 2, 8), coneDimCyanMat);
+  bigLine.position.set(bigX, coneAxisY, coneR1 + 0.24);
+  coneGroup.add(bigLine);
+  [-coneR1, coneR1].forEach((dy) => {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.34), coneDimCyanMat);
+    tk.position.set(bigX, coneAxisY + dy, coneR1 + 0.14);
+    coneGroup.add(tk);
+  });
+  const bigPill = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createDimensionPillTexture('Ø 3.300 mm', 'BOCA MAYOR', '#38bdf8'),
+      transparent: true,
+      toneMapped: false
+    })
+  );
+  bigPill.scale.set(1.25, 0.41, 1);
+  bigPill.position.set(bigX + 0.25, coneAxisY + 0.25, coneR1 + 0.52);
+  coneGroup.add(bigPill);
+
+  // Boca menor (-X): Ø 1.960 mm
+  const smallX = -coneLen / 2 - 0.16;
+  const smallLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, coneR2 * 2, 8), coneDimAmberMat);
+  smallLine.position.set(smallX, coneAxisY, coneR2 + 0.28);
+  coneGroup.add(smallLine);
+  [-coneR2, coneR2].forEach((dy) => {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.34), coneDimAmberMat);
+    tk.position.set(smallX, coneAxisY + dy, coneR2 + 0.16);
+    coneGroup.add(tk);
+  });
+  const smallPill = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createDimensionPillTexture('Ø 1.960 mm', 'BOCA MENOR', '#f59e0b'),
+      transparent: true,
+      toneMapped: false
+    })
+  );
+  smallPill.scale.set(1.25, 0.41, 1);
+  smallPill.position.set(smallX - 0.18, coneAxisY + 0.10, coneR2 + 0.58);
+  coneGroup.add(smallPill);
+
+  // Cota longitudinal superior (L = 3.150 mm · ΔØ 1.340 mm · α ≈ 12°)
+  const topDimY = coneAxisY + coneR1 + 0.42;
+  const lenLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, coneLen, 8), coneDimCyanMat);
+  lenLine.rotation.z = Math.PI / 2;
+  lenLine.position.set(0, topDimY, 0);
+  coneGroup.add(lenLine);
+  [-coneLen / 2, coneLen / 2].forEach((dx) => {
+    const ext = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.34, 0.028), coneDimCyanMat);
+    ext.position.set(dx, topDimY - 0.14, 0);
+    coneGroup.add(ext);
+  });
+  const lenPill = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createDimensionPillTexture('L = 3.150 mm', 'ΔØ 1.340 mm · α ≈ 12°', '#38bdf8'),
+      transparent: true,
+      toneMapped: false
+    })
+  );
+  lenPill.scale.set(1.52, 0.50, 1);
+  lenPill.position.set(0, topDimY + 0.34, 0);
+  coneGroup.add(lenPill);
 
   // =========================================================================
   // PLANCHAS APILADAS SOBRE TACOS ANTES DE CONFORMAR (BISEL DOBLE U)
@@ -835,7 +1089,8 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
     craneHazardRing,
     turbineRotor,
     pedestalPanelAnchor,
-    pedBeacon
+    pedBeacon,
+    utScreen
   ]);
 
   return {
@@ -846,6 +1101,8 @@ export function buildIndustrialHall(scene, materials, safetyBeaconMats) {
     turbineRotor,
     pedestalGroup,
     pedestalPanelAnchor,
+    utDisplay,
+    utScreenHit: utScreen,
     mergeStats
   };
 }

@@ -133,6 +133,20 @@ function init() {
     }
   });
 
+  function toggleUtDemo() {
+    state.utDefectMode = !state.utDefectMode;
+    hall.utDisplay.redraw(state.utDefectMode);
+    audioEngine.playCue(state.utDefectMode ? 'error' : 'success');
+    if (hud) {
+      hud.showToast(
+        state.utDefectMode
+          ? '⚠ Osciloscopio UT: ejemplo de FALTA DE FUSIÓN superando la curva DAC'
+          : '✅ Osciloscopio UT: unión CONFORME (sin defectos relevantes bajo curva DAC)',
+        3800
+      );
+    }
+  }
+
   const desktop = createDesktopControls({
     renderer,
     camera,
@@ -140,9 +154,11 @@ function init() {
     raycaster,
     infoHitTargets: info.infoHitTargets,
     robotHitMesh: guideRobot.hitMesh,
+    utScreenHit: hall.utScreenHit,
     state,
     onInfoSelect: (id) => hud.handleInfoSelection(id),
-    onRobotSelect: () => hud.executeAction('robot_tour')
+    onRobotSelect: () => hud.executeAction('robot_tour'),
+    onUtToggle: toggleUtDemo
   });
 
   hud = createHUDController({
@@ -156,7 +172,8 @@ function init() {
     showVRToast: vrPanel.showVRToast,
     pulseHaptics: (intensity, ms) => xr && xr.pulseAllHaptics(intensity, ms),
     audioEngine,
-    guideRobot
+    guideRobot,
+    onPowerDisplaySync: (running, speedMode) => virador.updatePowerDisplay(running, speedMode)
   });
 
   function enterPassthroughAR() {
@@ -211,11 +228,13 @@ function init() {
     vrPanelButtons: vrPanel.vrPanelButtons,
     wristBtnMesh: vrPanel.wristBtnMesh,
     robotHitMesh: guideRobot.hitMesh,
+    utScreenHit: hall.utScreenHit,
     infoHitTargets: info.infoHitTargets,
     state,
     onAction: (actionId) => hud.executeAction(actionId),
     onInfoSelect: (id) => hud.handleInfoSelection(id),
     onRobotSelect: () => hud.executeAction('robot_tour'),
+    onUtToggle: toggleUtDemo,
     onTogglePanel: () => vrPanel.toggleSummonVRPanel(),
     onHoverButton: (btnId) => vrPanel.setHoveredButton(btnId),
     onHoverWrist: (hovered) => vrPanel.setWristHovered(hovered),
@@ -300,10 +319,13 @@ function init() {
 
       virador.hotBeadMesh.rotation.x = state.direction > 0 ? (-Math.PI / 2 - 0.30) : (-Math.PI / 2 + 0.02);
       virador.hotBeadMat.opacity = 0.65 + 0.25 * flicker;
+      virador.slagCrustMesh.visible = true;
+      virador.slagCrustMesh.rotation.x = state.direction > 0 ? (-Math.PI / 2 - 0.64) : (-Math.PI / 2 + 0.30);
     } else {
       virador.arcLight.intensity = 0.0;
       virador.arcGlowMat.opacity = 0.0;
       virador.hotBeadMat.opacity = Math.max(0, virador.hotBeadMat.opacity - dt * 0.8);
+      virador.slagCrustMesh.visible = false;
     }
 
     // Pulso en la unión V1-V2 de la maqueta sincronizado con el virador

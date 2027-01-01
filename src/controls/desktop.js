@@ -8,9 +8,11 @@ export function createDesktopControls({
   raycaster,
   infoHitTargets,
   robotHitMesh,
+  utScreenHit,
   state,
   onInfoSelect,
-  onRobotSelect
+  onRobotSelect,
+  onUtToggle
 }) {
   const orbit = {
     target: new THREE.Vector3(0, 2.2, 0),
@@ -77,6 +79,14 @@ export function createDesktopControls({
         const rHits = raycaster.intersectObject(robotHitMesh, false);
         if (rHits.length > 0 && onRobotSelect) {
           onRobotSelect();
+          orbit.dragging = false;
+          return;
+        }
+      }
+      if (utScreenHit && !state.arMode) {
+        const uHits = raycaster.intersectObject(utScreenHit, false);
+        if (uHits.length > 0 && onUtToggle) {
+          onUtToggle();
           orbit.dragging = false;
           return;
         }

@@ -9,7 +9,7 @@ import {
 } from '../config.js';
 import {
   createShellStencilTexture,
-  createSawPowerDisplayTexture,
+  createDynamicSawPowerDisplay,
   createVirolaLabelTexture
 } from '../textures.js';
 import {
@@ -450,16 +450,28 @@ export function buildViradorMachine(scene, materials, safetyBeaconMats) {
   hotBeadMesh.userData.noMerge = true;
   machineRoot.add(hotBeadMesh);
 
+  // Costra de escoria SAW solidificada tras el cordón caliente (se levanta dejando ver el metal brillante)
+  const slagCrustMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(SHELL.radius + 0.030, 0.024, 8, 18, 0.34),
+    materials.slagMat
+  );
+  slagCrustMesh.rotation.y = Math.PI / 2;
+  slagCrustMesh.position.set(0, shellCenterY, 0);
+  slagCrustMesh.userData.noMerge = true;
+  machineRoot.add(slagCrustMesh);
+
   const powerUnit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.95), materials.viradorBlue);
   powerUnit.position.set(-1.65, 0.675, colZ);
   powerUnit.castShadow = true;
   sawGroup.add(powerUnit);
 
+  const sawPowerDisplay = createDynamicSawPowerDisplay();
   const powerDisplay = new THREE.Mesh(
     new THREE.PlaneGeometry(0.95, 0.48),
-    new THREE.MeshBasicMaterial({ map: createSawPowerDisplayTexture(), toneMapped: false })
+    new THREE.MeshBasicMaterial({ map: sawPowerDisplay.texture, toneMapped: false })
   );
   powerDisplay.position.set(-1.65, 0.92, colZ + 0.485);
+  powerDisplay.userData.noMerge = true;
   sawGroup.add(powerDisplay);
 
   const topBeaconMat = new THREE.MeshStandardMaterial({
@@ -613,11 +625,13 @@ export function buildViradorMachine(scene, materials, safetyBeaconMats) {
     arcGlowMesh,
     hotBeadMesh,
     hotBeadMat,
+    slagCrustMesh,
     dimGroup,
     supportAngleGroup,
     boomY,
     colZ,
     updateWeldBeadProgress,
-    updateSawParticles
+    updateSawParticles,
+    updatePowerDisplay: sawPowerDisplay.redraw
   };
 }

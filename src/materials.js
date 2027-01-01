@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   createIndustrialFloorTexture,
+  createIndustrialFloorRoughnessMap,
   createConcreteBlockTexture,
   createCorrugatedWallTexture,
   createContactShadowTexture,
@@ -11,12 +12,16 @@ import {
 export function createMaterials() {
   const steelMicroTex = createRolledSteelMicroTexture();
   const rubberGripTex = createRubberGripTexture();
+  const floorRoughTex = createIndustrialFloorRoughnessMap();
 
   return {
     floor: new THREE.MeshStandardMaterial({
       map: createIndustrialFloorTexture(),
-      roughness: 0.76,
-      metalness: 0.08
+      roughnessMap: floorRoughTex,
+      bumpMap: floorRoughTex,
+      bumpScale: 0.008,
+      roughness: 0.92,
+      metalness: 0.06
     }),
     blockWall: new THREE.MeshStandardMaterial({
       map: createConcreteBlockTexture(),
@@ -73,6 +78,11 @@ export function createMaterials() {
     safetyYellow: new THREE.MeshBasicMaterial({ color: 0xfacc15, toneMapped: false }),
     walkwayGreen: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.84, metalness: 0.04 }),
     lampGlow: new THREE.MeshBasicMaterial({ color: 0xfefce8, toneMapped: false }),
+    skylightGlow: new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.88, toneMapped: false }),
+    slagMat: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.94, metalness: 0.12 }),
+    fluxBag: new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.90, metalness: 0.02 }),
+    ovenRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.36, metalness: 0.45 }),
+    gloveLeather: new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.88, metalness: 0.04 }),
     doorLeaf: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.62, metalness: 0.48 }),
     extRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.45 }),
     utBottle: new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }),

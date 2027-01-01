@@ -18,7 +18,8 @@ export function createHUDController({
   showVRToast,
   pulseHaptics,
   audioEngine,
-  guideRobot
+  guideRobot,
+  onPowerDisplaySync
 }) {
   // Referencias DOM cacheadas una sola vez (cero búsquedas por fotograma)
   const dom = {
@@ -144,6 +145,10 @@ export function createHUDController({
     dom.focusBtn.className = state.focusMode
       ? 'hud-btn hud-pill hud-pill-focus-on'
       : 'hud-btn glass-panel hud-pill';
+
+    if (onPowerDisplaySync) {
+      onPowerDisplaySync(state.running, state.speedMode);
+    }
 
     redrawVRPanel();
   }
